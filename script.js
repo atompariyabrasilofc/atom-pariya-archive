@@ -163,6 +163,8 @@ document.querySelectorAll('.live-card[data-video-id]').forEach(async card => {
 const languageSelect = document.querySelector('#language-select');
 const translations = {
   en: {
+    "No matching dictionary terms.":"No matching dictionary terms.",
+    "Search the dictionary":"Search the dictionary",
     "Filters":"Filters",
     "Platform":"Platform",
     "All platforms":"All platforms",
@@ -383,6 +385,8 @@ const translations = {
     "Open the complete YouTube playlist ↗":"Abrir a playlist completa no YouTube ↗"
   },
   es: {
+    "No matching dictionary terms.":"No se encontraron términos.",
+    "Search the dictionary":"Buscar en el diccionario",
     "Filters":"Filtros",
     "Platform":"Plataforma",
     "All platforms":"Todas las plataformas",
@@ -516,6 +520,8 @@ const translations = {
     "Peachy é o mascote que criamos para representar o fandom de Atom. Ele simboliza a própria Atom, pois ela é o motivo da equação que nos une, mesmo sendo tão diferentes e estando em tantas partes do mundo.":"Peachy es la mascota que creamos para representar al fandom de Atom. Simboliza a la propia Atom, porque ella es el motivo de la ecuación que nos une, aunque seamos tan diferentes y estemos en distintas partes del mundo.",
   },
   th: {
+    "No matching dictionary terms.":"ไม่พบคำศัพท์ที่ตรงกัน",
+    "Search the dictionary":"ค้นหาคำศัพท์ในพจนานุกรม",
     "Filters":"ตัวกรอง",
     "Platform":"แพลตฟอร์ม",
     "All platforms":"ทุกแพลตฟอร์ม",
@@ -721,9 +727,29 @@ document.querySelectorAll('.live-card').forEach(card => {
   if (id && summary) originalLiveSummaries.set(id,summary.innerHTML);
 });
 
+const dictionarySearch = document.querySelector('#dictionary-search');
+const dictionaryGrid = document.querySelector('#dictionary .knowledge-grid');
+const dictionaryEmpty = document.querySelector('#dictionary .dictionary-empty');
+function filterDictionary() {
+  if (!dictionaryGrid || !dictionarySearch) return;
+  const query = dictionarySearch.value.trim().toLocaleLowerCase();
+  const normalize = value => value.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+  const needle = normalize(query);
+  let visible = 0;
+  dictionaryGrid.querySelectorAll('.knowledge-card').forEach(card => {
+    const match = !needle || normalize(card.textContent).includes(needle);
+    card.hidden = !match;
+    if (match) visible++;
+  });
+  if (dictionaryEmpty) dictionaryEmpty.hidden = visible !== 0;
+}
+dictionarySearch?.addEventListener('input',filterDictionary);
+filterDictionary();
+
 function setLanguage(lang) {
   activeLanguage = translations[lang] ? lang : 'pt';
   applyTextTranslations(activeLanguage);
+  filterDictionary();
   originalLiveSummaries.forEach((originalHTML,id) => {
     const card = document.querySelector('.live-card[data-video-id="' + id + '"]');
     const summary = card?.querySelector('.live-summary');
