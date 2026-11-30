@@ -499,6 +499,11 @@ main > section.profiles.page-hidden { display: none !important; }
 
 /* AESTINY dictionary and fandom reference pages */
 .knowledge-intro { max-width: 850px; margin: 0 0 22px; color: #d8cdd5; }
+.dictionary-search-wrap { max-width: 520px; margin: 0 0 18px; }
+.dictionary-search { width: 100%; box-sizing: border-box; padding: 13px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); font: inherit; outline: none; }
+.dictionary-search:focus { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(210,120,160,.14); }
+.dictionary-search::placeholder { color: #aa9eaa; }
+.dictionary-empty { margin: 12px 0 22px; color: var(--muted); }
 .knowledge-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .knowledge-card {
   min-width: 0; padding: 21px; border: 1px solid var(--line); border-radius: 17px;
