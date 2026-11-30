@@ -21,6 +21,22 @@
 .birthday-photo-item img{aspect-ratio:4/5;height:auto;object-fit:cover}
 .birthday-photo-item figcaption{padding:9px 10px 11px;color:#e8dfe8;font-size:.82rem;line-height:1.45}
 @media(max-width:560px){.birthday-photo-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.birthday-photo-item{border-radius:10px}}
+/* Expandable photo viewer */
+.birthday-photo-item img{cursor:zoom-in}
+.birthday-photo-item img:focus-visible{outline:3px solid #d58bab;outline-offset:3px}
+.photo-lightbox{position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;padding:64px 58px 78px;background:rgba(10,8,12,.96);backdrop-filter:blur(8px)}
+.photo-lightbox.is-open{display:flex}
+.photo-lightbox figure{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;max-width:100%;max-height:100%;gap:14px}
+.photo-lightbox img{display:block;max-width:min(86vw,1100px);max-height:76vh;width:auto;height:auto;object-fit:contain;border-radius:10px;box-shadow:0 12px 50px rgba(0,0,0,.45);touch-action:pan-y}
+.photo-lightbox figcaption{color:#f3eaf1;text-align:center;font-size:.95rem;line-height:1.5;max-width:760px}
+.photo-lightbox-count{position:absolute;top:22px;left:50%;transform:translateX(-50%);color:#d7c5d1;font-size:.85rem;letter-spacing:.12em}
+.photo-lightbox button{position:absolute;border:1px solid rgba(255,255,255,.2);border-radius:50%;width:44px;height:44px;background:rgba(255,255,255,.1);color:#fff;font-size:27px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.photo-lightbox button:hover{background:rgba(255,255,255,.22)}
+.photo-lightbox-close{top:16px;right:18px}
+.photo-lightbox-prev{left:14px;top:50%;transform:translateY(-50%)}
+.photo-lightbox-next{right:14px;top:50%;transform:translateY(-50%)}
+@media(max-width:560px){.photo-lightbox{padding:60px 42px 70px}.photo-lightbox img{max-width:100%;max-height:72vh}.photo-lightbox button{width:38px;height:38px;font-size:24px}.photo-lightbox-prev{left:5px}.photo-lightbox-next{right:5px}.photo-lightbox-close{right:10px;top:12px}}
+
 </style>
 </head>
 <body>
@@ -133,5 +149,82 @@
   </section>
   <p class="archive-note">Novos anos e projetos serão acrescentados conforme os registros forem organizados e confirmados.</p>
 </main>
+<div class="photo-lightbox" id="photoLightbox" role="dialog" aria-modal="true" aria-label="Visualizador de fotos" aria-hidden="true">
+  <span class="photo-lightbox-count" id="photoLightboxCount"></span>
+  <button class="photo-lightbox-close" id="photoLightboxClose" type="button" aria-label="Fechar">×</button>
+  <button class="photo-lightbox-prev" id="photoLightboxPrev" type="button" aria-label="Foto anterior">‹</button>
+  <figure>
+    <img id="photoLightboxImage" alt="">
+    <figcaption id="photoLightboxCaption"></figcaption>
+  </figure>
+  <button class="photo-lightbox-next" id="photoLightboxNext" type="button" aria-label="Próxima foto">›</button>
+</div>
+<script>
+(function(){
+  const photos = Array.from(document.querySelectorAll('.birthday-photo-gallery img'));
+  const viewer = document.getElementById('photoLightbox');
+  const largeImage = document.getElementById('photoLightboxImage');
+  const caption = document.getElementById('photoLightboxCaption');
+  const count = document.getElementById('photoLightboxCount');
+  const closeButton = document.getElementById('photoLightboxClose');
+  const previousButton = document.getElementById('photoLightboxPrev');
+  const nextButton = document.getElementById('photoLightboxNext');
+  if (!photos.length || !viewer) return;
+  let current = 0;
+  let touchStartX = 0;
+  let previousFocus = null;
+  function showPhoto(index){
+    current = (index + photos.length) % photos.length;
+    const photo = photos[current];
+    largeImage.src = photo.currentSrc || photo.src;
+    largeImage.alt = photo.alt || 'Foto do projeto de aniversário';
+    const description = photo.closest('figure')?.querySelector('figcaption')?.textContent?.trim() || '';
+    caption.textContent = description;
+    caption.hidden = !description;
+    count.textContent = (current + 1) + ' / ' + photos.length;
+    previousButton.hidden = photos.length < 2;
+    nextButton.hidden = photos.length < 2;
+  }
+  function openViewer(index){
+    previousFocus = document.activeElement;
+    showPhoto(index);
+    viewer.classList.add('is-open');
+    viewer.setAttribute('aria-hidden','false');
+    document.body.style.overflow = 'hidden';
+    closeButton.focus();
+  }
+  function closeViewer(){
+    viewer.classList.remove('is-open');
+    viewer.setAttribute('aria-hidden','true');
+    document.body.style.overflow = '';
+    largeImage.removeAttribute('src');
+    if (previousFocus) previousFocus.focus();
+  }
+  photos.forEach((photo,index)=>{
+    photo.tabIndex = 0;
+    photo.setAttribute('role','button');
+    photo.setAttribute('aria-label','Ampliar foto ' + (index+1));
+    photo.addEventListener('click',()=>openViewer(index));
+    photo.addEventListener('keydown',event=>{
+      if(event.key === 'Enter' || event.key === ' '){event.preventDefault();openViewer(index);}
+    });
+  });
+  closeButton.addEventListener('click',closeViewer);
+  previousButton.addEventListener('click',()=>showPhoto(current-1));
+  nextButton.addEventListener('click',()=>showPhoto(current+1));
+  viewer.addEventListener('click',event=>{if(event.target === viewer) closeViewer();});
+  document.addEventListener('keydown',event=>{
+    if(!viewer.classList.contains('is-open')) return;
+    if(event.key === 'Escape') closeViewer();
+    if(event.key === 'ArrowLeft') showPhoto(current-1);
+    if(event.key === 'ArrowRight') showPhoto(current+1);
+  });
+  viewer.addEventListener('touchstart',event=>{touchStartX=event.changedTouches[0].screenX;},{passive:true});
+  viewer.addEventListener('touchend',event=>{
+    const delta=event.changedTouches[0].screenX-touchStartX;
+    if(Math.abs(delta)>45) showPhoto(current+(delta<0?1:-1));
+  },{passive:true});
+})();
+</script>
 </body>
 </html>
