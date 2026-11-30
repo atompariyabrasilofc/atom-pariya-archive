@@ -730,3 +730,7 @@ main > section.profiles.page-hidden { display: none !important; }
 .birthday-project-entry p{color:#d0c5ce;font-size:13px;line-height:1.7;margin:0}
 .birthday-project-status{display:inline-flex;width:max-content;max-width:100%;margin-top:12px;color:var(--pink);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 @media(max-width:600px){.birthday-page-main{width:min(100% - 28px,1120px);padding-top:34px}.birthday-year-block{padding:18px}.birthday-project-entry{padding:16px}.birthday-page-top{margin-bottom:28px}}
+
+/* Birthday Projects is a standalone page: override the main archive's hidden-section navigation rule. */
+.birthday-page-main > .birthday-year-block { display: block !important; visibility: visible !important; opacity: 1 !important; }
+
